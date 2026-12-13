@@ -1,0 +1,1265 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>第13题 · 三角形内折线不等式证明</title>
+  <style>
+    /* ==========================================================================
+       1. 全局与全屏单屏防溢出布局（兼容手机 100dvh 与 iPad 横竖屏）
+       ========================================================================== */
+    :root {
+      --bg-grad-start: #e2e8f0;
+      --bg-grad-end: #f1f5f9;
+      --card-bg: #ffffff;
+      --text-main: #0f172a;
+      --text-sub: #475569;
+      --border-soft: #e2e8f0;
+      --blue-outer: #2563eb;
+      --orange-inner: #ea580c;
+      --purple-aux: #7c3aed;
+      --teal-tri: #0d9488;
+      --amber-gold: #d97706;
+      --sub-bg: #1e293b;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100vh;
+      height: 100dvh;
+      overflow: hidden;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", Roboto, sans-serif;
+      background: linear-gradient(135deg, var(--bg-grad-start), var(--bg-grad-end));
+      color: var(--text-main);
+    }
+
+    body {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 10px;
+    }
+
+    /* 主卡片：严格单屏，内部纵向 Flex 精确分配 */
+    .card {
+      width: 100%;
+      max-width: 850px;
+      height: 100%;
+      max-height: 100%;
+      background: var(--card-bg);
+      border-radius: 16px;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.1);
+      border: 1px solid rgba(226, 232, 240, 0.9);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      padding: 12px 16px 10px;
+      gap: 8px;
+    }
+
+    /* ==========================================================================
+       2. 顶部极简标题与已知条件（flex-shrink: 0）
+       ========================================================================== */
+    .header {
+      flex-shrink: 0;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 4px 12px;
+      padding-bottom: 6px;
+      border-bottom: 1px solid var(--border-soft);
+    }
+
+    .title {
+      font-size: clamp(14px, 3.6vw, 18px);
+      font-weight: 700;
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .title-badge {
+      background: #eff6ff;
+      color: var(--blue-outer);
+      font-size: 0.75em;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      border: 1px solid #bfdbfe;
+    }
+
+    .given-line {
+      font-size: clamp(12px, 3vw, 14px);
+      color: var(--text-sub);
+      font-weight: 500;
+    }
+
+    .given-line strong {
+      color: var(--text-main);
+      font-weight: 700;
+    }
+
+    .mv {
+      font-family: "Times New Roman", Georgia, serif;
+      font-style: italic;
+      font-weight: 700;
+    }
+
+    /* ==========================================================================
+       3. 核心纯净 SVG 画布区（flex: 1 1 auto，零阴影滤镜，极速渲染）
+       ========================================================================== */
+    .stage {
+      flex: 1 1 auto;
+      min-height: 140px;
+      max-height: 340px;
+      width: 100%;
+      background-color: #f8fafc;
+      background-image:
+        linear-gradient(to right, rgba(148, 163, 184, 0.12) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(148, 163, 184, 0.12) 1px, transparent 1px);
+      background-size: 24px 24px;
+      border-radius: 12px;
+      border: 1px solid var(--border-soft);
+      position: relative;
+      overflow: hidden;
+      user-select: none;
+    }
+
+    .stage svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+      touch-action: none;
+    }
+
+    .svg-label {
+      font-family: "Times New Roman", Georgia, serif;
+      font-style: italic;
+      font-weight: 700;
+      font-size: 20px;
+      fill: #0f172a;
+      pointer-events: none;
+    }
+
+    .hit-p {
+      cursor: grab;
+    }
+
+    .hit-p:active {
+      cursor: grabbing;
+    }
+
+    /* 仅用于交点/点P的轻量 SVG 脉冲动画（无滤镜、无重排） */
+    @keyframes lightPulse {
+      0% { stroke-opacity: 0.85; stroke-width: 2.5; }
+      100% { stroke-opacity: 0; stroke-width: 1; }
+    }
+
+    .pulse-ring {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: lightPulse 1.6s ease-out infinite;
+      pointer-events: none;
+    }
+
+    /* ==========================================================================
+       4. 按需专属互动栏（.step-widget，flex-shrink: 0）
+       ========================================================================== */
+    .step-widget {
+      flex-shrink: 0;
+      min-height: 44px;
+      background: #f8fafc;
+      border: 1px solid var(--border-soft);
+      border-radius: 10px;
+      padding: 6px 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .w-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .w-group.grow {
+      flex: 1 1 200px;
+    }
+
+    /* 步骤1：实时长度对比条 */
+    .bars-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      flex: 1 1 180px;
+      min-width: 170px;
+    }
+
+    .bar-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: clamp(11px, 2.8vw, 13px);
+      font-weight: 600;
+    }
+
+    .bar-lbl {
+      width: 96px;
+      flex-shrink: 0;
+    }
+
+    .bar-track {
+      flex: 1;
+      height: 8px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      height: 100%;
+      border-radius: 999px;
+    }
+
+    .bar-fill.outer { background: #2563eb; }
+    .bar-fill.inner { background: #ea580c; }
+
+    .bar-val {
+      width: 34px;
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+      font-weight: 700;
+    }
+
+    .hint-pill {
+      font-size: 11px;
+      font-weight: 600;
+      color: #0369a1;
+      background: #e0f2fe;
+      padding: 3px 8px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    /* 互动小按钮与公式胶囊 */
+    .w-btn {
+      appearance: none;
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      color: var(--text-main);
+      font-size: clamp(11px, 2.8vw, 13px);
+      font-weight: 600;
+      padding: 5px 9px;
+      border-radius: 7px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .w-btn.active {
+      background: var(--blue-outer);
+      color: #ffffff;
+      border-color: var(--blue-outer);
+    }
+
+    .w-btn.purple.active {
+      background: var(--purple-aux);
+      border-color: var(--purple-aux);
+    }
+
+    .w-btn.teal.active {
+      background: var(--teal-tri);
+      border-color: var(--teal-tri);
+    }
+
+    .formula-box {
+      font-size: clamp(12px, 3vw, 14px);
+      font-weight: 700;
+      color: var(--text-main);
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-left: 3px solid var(--blue-outer);
+      padding: 4px 10px;
+      border-radius: 7px;
+    }
+
+    .formula-box.teal { border-left-color: var(--teal-tri); }
+    .formula-box.gold { border-left-color: var(--amber-gold); background: #fffbeb; border-color: #fde68a; }
+
+    .strike-seg {
+      color: #ef4444;
+      text-decoration: line-through;
+      text-decoration-thickness: 2px;
+    }
+
+    /* ==========================================================================
+       5. 深色高亮字幕框（.subtitle-box，极矮屏可内部滚动不挤出底部）
+       ========================================================================== */
+    .subtitle-box {
+      flex-shrink: 0;
+      background: var(--sub-bg);
+      color: #e2e8f0;
+      border-radius: 10px;
+      padding: 8px 12px;
+      font-size: clamp(12px, 3.2vw, 15px);
+      line-height: 1.5;
+      min-height: 48px;
+      max-height: 92px;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .hl-gold { color: #fbbf24; font-weight: 700; }
+    .hl-cyan { color: #38bdf8; font-weight: 700; }
+    .hl-orange { color: #fb923c; font-weight: 700; }
+    .hl-teal { color: #2dd4bf; font-weight: 700; }
+
+    /* ==========================================================================
+       6. 底部进度圆点与标准控制栏（flex-shrink: 0，单行紧凑绝不溢出）
+       ========================================================================== */
+    .footer-bar {
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .step-indicators {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .step-dot {
+      height: 8px;
+      width: 8px;
+      border-radius: 999px;
+      border: none;
+      cursor: pointer;
+      opacity: 0.38;
+      padding: 0;
+      transition: width 0.25s ease, opacity 0.25s ease;
+    }
+
+    .step-dot.active {
+      width: 26px;
+      opacity: 1;
+    }
+
+    .step-dot[data-step="0"] { background: #3b82f6; }
+    .step-dot[data-step="1"] { background: #8b5cf6; }
+    .step-dot[data-step="2"] { background: #f59e0b; }
+    .step-dot[data-step="3"] { background: #14b8a6; }
+    .step-dot[data-step="4"] { background: #ec4899; }
+    .step-dot[data-step="5"] { background: #10b981; }
+
+    .controls {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      flex-wrap: nowrap;
+    }
+
+    .ctrl-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .ctrl-btn {
+      appearance: none;
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      color: var(--text-main);
+      font-size: clamp(11px, 2.8vw, 13px);
+      font-weight: 600;
+      padding: 6px 11px;
+      border-radius: 8px;
+      cursor: pointer;
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+    }
+
+    .ctrl-btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .ctrl-btn.primary {
+      background: var(--blue-outer);
+      color: #ffffff;
+      border-color: var(--blue-outer);
+      min-width: 86px;
+    }
+
+    .ctrl-btn.primary.playing {
+      background: #dc2626;
+      border-color: #dc2626;
+    }
+
+    .step-counter {
+      font-size: clamp(11px, 2.6vw, 13px);
+      color: var(--text-sub);
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    /* 手机端紧凑适配：零圆角全屏、零横向溢出 */
+    @media (max-width: 640px) {
+      body { padding: 0; }
+      .card {
+        border-radius: 0;
+        border: none;
+        padding: 8px 10px 8px;
+        gap: 6px;
+      }
+      .header { padding-bottom: 4px; }
+      .step-widget { padding: 5px 8px; gap: 5px; }
+      .subtitle-box { padding: 7px 10px; max-height: 82px; }
+      .ctrl-btn { padding: 5px 8px; }
+      .ctrl-btn.primary { min-width: 72px; }
+      .step-counter { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+  <main class="card" role="main">
+    <!-- 顶部极简标题与已知条件 -->
+    <header class="header">
+      <div class="title">
+        <span class="title-badge">第13题</span>
+        <span>三角形内折线不等式证明</span>
+      </div>
+      <div class="given-line">
+        已知：点 <span class="mv">P</span> 是 △<span class="mv">ABC</span> 内任意一点；求证：<strong><span class="mv">PB</span> + <span class="mv">PC</span> &lt; <span class="mv">AB</span> + <span class="mv">AC</span></strong>
+      </div>
+    </header>
+
+    <!-- 核心纯净 SVG 画布区（严禁叠加任何悬浮文字卡片或按钮） -->
+    <section class="stage" aria-label="几何图形交互画布">
+      <svg id="geoSvg" viewBox="0 0 600 320" preserveAspectRatio="xMidYMid meet">
+        <!-- 半透明高亮三角形层 -->
+        <polygon id="polyOuter" points="" fill="#fde047" opacity="0" />
+        <polygon id="polyInner" points="" fill="#5eead4" opacity="0" />
+
+        <!-- 底边 BC -->
+        <line id="lineBC" x1="115" y1="278" x2="485" y2="278" stroke="#64748b" stroke-width="2.5" stroke-linecap="round" />
+
+        <!-- 外折线 AB, AC -->
+        <line id="lineAB" x1="300" y1="38" x2="115" y2="278" stroke="#2563eb" stroke-width="3.5" stroke-linecap="round" />
+        <line id="lineAC" x1="300" y1="38" x2="485" y2="278" stroke="#2563eb" stroke-width="3.5" stroke-linecap="round" />
+
+        <!-- 局部高亮段：AD/DC（方案A）或 AE/EB（方案B） -->
+        <line id="lineSeg1" x1="300" y1="38" x2="300" y2="38" stroke="#2563eb" stroke-width="4.5" stroke-linecap="round" opacity="0" />
+        <line id="lineSeg2" x1="300" y1="38" x2="300" y2="38" stroke="#0d9488" stroke-width="4.5" stroke-linecap="round" opacity="0" />
+
+        <!-- 辅助线延长段：PD（方案A）或 PE（方案B） -->
+        <line id="lineAux" x1="292" y1="186" x2="400" y2="160" stroke="#7c3aed" stroke-width="3.2" stroke-dasharray="7 5" stroke-linecap="round" opacity="0" />
+
+        <!-- 内折线 PB, PC -->
+        <line id="linePB" x1="115" y1="278" x2="292" y2="186" stroke="#ea580c" stroke-width="3.5" stroke-linecap="round" />
+        <line id="linePC" x1="292" y1="186" x2="485" y2="278" stroke="#ea580c" stroke-width="3.5" stroke-linecap="round" />
+
+        <!-- 顶点圆点 -->
+        <circle cx="300" cy="38" r="4.5" fill="#1e293b" />
+        <circle cx="115" cy="278" r="4.5" fill="#1e293b" />
+        <circle cx="485" cy="278" r="4.5" fill="#1e293b" />
+
+        <!-- 交点 D / E 及脉动提示圆 -->
+        <circle id="pulseInt" class="pulse-ring" cx="400" cy="160" r="13" fill="none" stroke="#7c3aed" opacity="0" />
+        <circle id="dotInt" cx="400" cy="160" r="5.2" fill="#7c3aed" stroke="#ffffff" stroke-width="1.8" opacity="0" />
+
+        <!-- 点 P 及拖动热区 -->
+        <circle id="pulseP" class="pulse-ring" cx="292" cy="186" r="14" fill="none" stroke="#ea580c" />
+        <circle id="dotP" cx="292" cy="186" r="6" fill="#ea580c" stroke="#ffffff" stroke-width="2" />
+        <circle id="hitP" class="hit-p" cx="292" cy="186" r="26" fill="transparent" />
+
+        <!-- 必要点位字母标注（法向量防重叠） -->
+        <text class="svg-label" x="300" y="24" text-anchor="middle">A</text>
+        <text class="svg-label" x="94" y="286" text-anchor="middle">B</text>
+        <text class="svg-label" x="506" y="286" text-anchor="middle">C</text>
+        <text id="lblP" class="svg-label" x="292" y="212" text-anchor="middle" fill="#c2410c">P</text>
+        <text id="lblInt" class="svg-label" x="415" y="158" text-anchor="start" fill="#6d28d9" opacity="0">D</text>
+      </svg>
+    </section>
+
+    <!-- 按需专属互动栏（每步独立渲染，绝不堆砌） -->
+    <section class="step-widget" id="stepWidget" aria-live="polite"></section>
+
+    <!-- 深色高亮字幕框 -->
+    <section class="subtitle-box" id="subtitleBox"></section>
+
+    <!-- 底部进度圆点与标准控制栏 -->
+    <footer class="footer-bar">
+      <div class="step-indicators" id="stepIndicators" role="tablist" aria-label="讲解步骤">
+        <button class="step-dot active" data-step="0" title="步骤1：审题与直观探索" aria-label="步骤1"></button>
+        <button class="step-dot" data-step="1" title="步骤2：构造辅助线" aria-label="步骤2"></button>
+        <button class="step-dot" data-step="2" title="步骤3：拆解外侧三角形" aria-label="步骤3"></button>
+        <button class="step-dot" data-step="3" title="步骤4：聚焦内侧三角形" aria-label="步骤4"></button>
+        <button class="step-dot" data-step="4" title="步骤5：同向相加与代数消元" aria-label="步骤5"></button>
+        <button class="step-dot" data-step="5" title="步骤6：检验取舍与模型总结" aria-label="步骤6"></button>
+      </div>
+
+      <div class="controls">
+        <div class="ctrl-group">
+          <button class="ctrl-btn primary" id="btnPlay" title="快捷键：空格">▶ 播放</button>
+          <button class="ctrl-btn" id="btnPrev" title="快捷键：左方向键">◀ 上步</button>
+          <button class="ctrl-btn" id="btnNext" title="快捷键：右方向键">下步 ▶</button>
+          <span class="step-counter" id="stepCounter">1 / 6</span>
+        </div>
+        <div class="ctrl-group">
+          <button class="ctrl-btn" id="btnRate" title="切换语速">1.0x</button>
+          <button class="ctrl-btn" id="btnReset" title="重置到第1步">↺ 重置</button>
+        </div>
+      </div>
+    </footer>
+  </main>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /* ========================================================================
+         1. 几何常量与全局状态（一次性缓存 DOM，按需渲染零空转）
+         ======================================================================== */
+      const A = { x: 300, y: 38 };
+      const B = { x: 115, y: 278 };
+      const C = { x: 485, y: 278 };
+      const DEFAULT_P = { x: 292, y: 186 };
+
+      const RATES = [0.85, 1.0, 1.25, 1.5];
+
+      const state = {
+        step: 0,              // 0 ~ 5 共 6 步
+        scheme: 'A',          // 'A': 延长BP交AC于D; 'B': 延长CP交AB于E（全步骤联动）
+        P: { ...DEFAULT_P },
+        splitBridge: false,   // 步骤3：合并看BD / 拆分看BP+PD
+        triView: 'inner',     // 步骤4：'outer' | 'inner' | 'both'
+        elimStage: 3,         // 步骤5：0~3 分步化简标签（默认完整展示到第4步）
+        isPlaying: false,
+        rateIdx: 1,
+        autoTimer: null,
+        rafId: null,          // 仅用于短时过渡动画，结束后立即清零
+        isDragging: false
+      };
+
+      /* ========================================================================
+         2. 一次性缓存所有 SVG 与 UI DOM 引用（严禁拖动时重建 SVG）
+         ======================================================================== */
+      const svg = document.getElementById('geoSvg');
+      const dom = {
+        polyOuter: document.getElementById('polyOuter'),
+        polyInner: document.getElementById('polyInner'),
+        lineAB: document.getElementById('lineAB'),
+        lineAC: document.getElementById('lineAC'),
+        lineSeg1: document.getElementById('lineSeg1'),
+        lineSeg2: document.getElementById('lineSeg2'),
+        lineAux: document.getElementById('lineAux'),
+        linePB: document.getElementById('linePB'),
+        linePC: document.getElementById('linePC'),
+        dotInt: document.getElementById('dotInt'),
+        pulseInt: document.getElementById('pulseInt'),
+        dotP: document.getElementById('dotP'),
+        pulseP: document.getElementById('pulseP'),
+        hitP: document.getElementById('hitP'),
+        lblP: document.getElementById('lblP'),
+        lblInt: document.getElementById('lblInt'),
+        stepWidget: document.getElementById('stepWidget'),
+        subtitleBox: document.getElementById('subtitleBox'),
+        stepCounter: document.getElementById('stepCounter'),
+        btnPlay: document.getElementById('btnPlay'),
+        btnPrev: document.getElementById('btnPrev'),
+        btnNext: document.getElementById('btnNext'),
+        btnRate: document.getElementById('btnRate'),
+        btnReset: document.getElementById('btnReset'),
+        dots: Array.from(document.querySelectorAll('.step-dot'))
+      };
+
+      // 步骤1对比条 DOM 缓存（仅在步骤1渲染后赋值）
+      let barDom = null;
+
+      /* ========================================================================
+         3. 双方案同步文案生成器（详尽老师级语音 + 精炼高亮字幕）
+         ======================================================================== */
+      function getStepContent(stepIdx, scheme) {
+        const isA = scheme === 'A';
+        // 方案A: 延长BP交AC于D；方案B: 延长CP交AB于E
+        const rayFrom = isA ? 'BP' : 'CP';
+        const targetSide = isA ? 'AC' : 'AB';
+        const otherSide = isA ? 'AB' : 'AC';
+        const pt = isA ? 'D' : 'E';
+        const tri1 = isA ? '△ABD' : '△ACE';
+        const tri2 = isA ? '△PCD' : '△PBE';
+        const seg1 = isA ? 'AD' : 'AE';
+        const seg2 = isA ? 'DC' : 'EB';
+        const bridge = isA ? 'BD' : 'CE';
+        const pSeg1 = isA ? 'PB' : 'PC';
+        const pSeg2 = isA ? 'PC' : 'PB';
+        const auxSeg = isA ? 'PD' : 'PE';
+
+        const list = [
+          {
+            subtitle: '【1/6 审题探索】点 <span class="hl-orange">P</span> 在 △ABC 内部，外折线 <span class="hl-cyan">AB + AC</span> 与内折线 <span class="hl-orange">PB + PC</span> 不在同一个三角形中，无法直接套用三边关系，需<span class="hl-gold">先观察规律再搭桥转化</span>。',
+            speech: '同学们，我们先来仔细审题。已知点P是三角形ABC内任意一点，要说明PB加PC小于AB加AC。注意题目里的隐含条件：点P严格在三角形内部。这道题的难点在于，PB、PC构成内侧折线，AB、AC构成外侧折线，它们并不在同一个三角形里，没法直接套用三角形任意两边之和大于第三边。请试着拖动点P观察下方长度条，无论P怎么移，外折线总是比内折线长。接下来，我们就要想办法把它们联系起来。'
+          },
+          {
+            subtitle: `【2/6 构造辅助线】<span class="hl-gold">延长 ${rayFrom} 交 ${targetSide} 于点 ${pt}</span>。因点 P 在内部，交点 <span class="hl-gold">${pt}</span> 必严格落在线段 ${targetSide} 上，将原图分为 <span class="hl-gold">${tri1}</span> 与 <span class="hl-teal">${tri2}</span>。`,
+            speech: `为什么想到延长${rayFrom}交${targetSide}于点${pt}呢？因为点P孤立在三角形内部，延长射线${rayFrom}就像搭起一座桥梁。借助点P在内部这一隐含条件，射线${rayFrom}必然严格与对边${targetSide}相交于线段${targetSide}内部的一点${pt}，绝不会交在延长线上。这样一来，原图就被巧妙地分割成了两个相邻的三角形，分别是${tri1}和${tri2}，成功把分散的线段装进了三角形里。由对称性，切换另一种延长方案也是完全等价的好方法。`
+          },
+          {
+            subtitle: `【3/6 拆解外侧三角形】在 <span class="hl-gold">${tri1}</span> 中，由<span class="hl-gold">两边之和大于第三边</span>得 <span class="hl-cyan">${otherSide} + ${seg1}</span> &gt; ${bridge}；将桥梁拆为 ${pSeg1} + ${auxSeg}，得①式：<span class="hl-cyan">${otherSide} + ${seg1}</span> &gt; <span class="hl-orange">${pSeg1}</span> + <span class="hl-teal">${auxSeg}</span>。`,
+            speech: `现在我们聚焦第一个高亮的三角形${tri1}。根据三角形任意两边之和大于第三边，可以列出不等式：${otherSide}加${seg1}大于${bridge}。接着千万不要跳步：因为点P正好在线段${bridge}上，所以整条桥梁线段${bridge}可以拆分成${pSeg1}与${auxSeg}两段之和，也就是${bridge}等于${pSeg1}加${auxSeg}。把这个拆解结果代入刚才的不等式，我们就得到了关键的①号不等式：${otherSide}加${seg1}大于${pSeg1}加${auxSeg}。`
+          },
+          {
+            subtitle: `【4/6 聚焦内侧三角形】在 <span class="hl-teal">${tri2}</span> 中，再次运用<span class="hl-gold">三角形三边关系</span>得②式：<span class="hl-teal">${auxSeg} + ${seg2}</span> &gt; <span class="hl-orange">${pSeg2}</span>。公共桥梁段 <span class="hl-gold">${auxSeg}</span> 一左一右，正是消元伏笔！`,
+            speech: `接下来我们把目光转向第二个高亮的三角形${tri2}。同样运用三角形任意两边之和大于第三边，找出与目标线段${pSeg2}相关的另外两条边${auxSeg}和${seg2}，列出②号不等式：${auxSeg}加${seg2}大于${pSeg2}。请同学们特别留意观察①式和②式，你会发现它们都含有一条共同的桥梁线段${auxSeg}，而且一个在不等号右边，一个在不等号左边，这正是接下来消去辅助线、直达结论的关键伏笔！`
+          },
+          {
+            subtitle: `【5/6 相加消元得证】①+② 同向相加，合并 <span class="hl-cyan">${seg1} + ${seg2} = ${targetSide}</span>，两边同减正数 <span class="hl-teal">${auxSeg}</span> 抵消，即得 <span class="hl-orange">PB + PC</span> &lt; <span class="hl-cyan">AB + AC</span>（证毕）。`,
+            speech: `下面我们一步一步完成代数推导。第一步，利用不等式的同向可加性，把①式和②式的左边与左边相加、右边与右边相加，得到${otherSide}加${seg1}加${auxSeg}加${seg2}，大于${pSeg1}加${auxSeg}加${pSeg2}。第二步，结合图形看，点${pt}在线段${targetSide}上，所以${seg1}加${seg2}恰好合并成整条边${targetSide}。第三步，根据不等式的基本性质，左右两边同时减去公共的正数线段${auxSeg}，不等号方向不变，桥梁${auxSeg}完美抵消。最终得到AB加AC大于PB加PC，也就是PB加PC小于AB加AC，证明完毕！`
+          },
+          {
+            subtitle: `【6/6 检验与模型总结】无论 P 在内部何处，交点 <span class="hl-gold">${pt}</span> 恒在线段 ${targetSide} 上，<span class="hl-gold">严格小于号恒成立</span>。牢记高频模型：<span class="hl-gold">“大折线包小折线”</span>（延长搭桥、两次三边关系、相加消元）。`,
+            speech: `最后我们进行严谨的检验与模型提炼。你可以点击下方按钮，把点P移动到靠近顶点或靠近底边的不同位置。只要点P严格在三角形ABC内部，交点${pt}就一定严格落在线段${targetSide}上，不会与端点重合，所以两个三角形始终存在，严格小于号恒成立，不存在取等号的情况。这就是初中几何非常著名的“大折线包小折线”模型，请记住核心口诀：延长搭桥、两次三边关系、相加消去公共段，以后遇到同类题就能秒出思路！`
+          }
+        ];
+        return list[stepIdx];
+      }
+
+      /* ========================================================================
+         4. 几何计算与防重叠法向量标注算法
+         ======================================================================== */
+      function dist(p1, p2) {
+        return Math.hypot(p1.x - p2.x, p1.y - p2.y);
+      }
+
+      function intersect(p1, p2, p3, p4) {
+        const x1 = p1.x, y1 = p1.y, x2 = p2.x, y2 = p2.y;
+        const x3 = p3.x, y3 = p3.y, x4 = p4.x, y4 = p4.y;
+        const denom = (x1 - x2) * (y3 - y4) - (y1 - y2) * (x3 - x4);
+        if (Math.abs(denom) < 1e-6) return { x: (x3 + x4) / 2, y: (y3 + y4) / 2 };
+        return {
+          x: ((x1 * y2 - y1 * x2) * (x3 - x4) - (x1 - x2) * (x3 * y4 - y3 * x4)) / denom,
+          y: ((x1 * y2 - y1 * x2) * (y3 - y4) - (y1 - y2) * (x3 * y4 - y3 * x4)) / denom
+        };
+      }
+
+      // 重心坐标约束：保证点 P 严格在 △ABC 内部并留有安全边距
+      function clampInsideTriangle(pt) {
+        const denom = (B.y - C.y) * (A.x - C.x) + (C.x - B.x) * (A.y - C.y);
+        let wA = ((B.y - C.y) * (pt.x - C.x) + (C.x - B.x) * (pt.y - C.y)) / denom;
+        let wB = ((C.y - A.y) * (pt.x - C.x) + (A.x - C.x) * (pt.y - C.y)) / denom;
+        let wC = 1 - wA - wB;
+
+        const margin = 0.08;
+        wA = Math.max(margin, wA);
+        wB = Math.max(margin, wB);
+        wC = Math.max(margin, wC);
+        const sum = wA + wB + wC;
+        wA /= sum; wB /= sum; wC /= sum;
+
+        return {
+          x: wA * A.x + wB * B.x + wC * C.x,
+          y: wA * A.y + wB * B.y + wC * C.y
+        };
+      }
+
+      /* ========================================================================
+         5. 极速更新 SVG 属性（零 innerHTML、零滤镜、按需调用）
+         ======================================================================== */
+      function updateSVG(auxProgress = 1) {
+        const P = state.P;
+        const isA = state.scheme === 'A';
+        const Int = isA ? intersect(B, P, A, C) : intersect(C, P, A, B);
+
+        // 1. 更新内折线 PB, PC
+        dom.linePB.setAttribute('x2', P.x);
+        dom.linePB.setAttribute('y2', P.y);
+        dom.linePC.setAttribute('x1', P.x);
+        dom.linePC.setAttribute('y1', P.y);
+
+        // 2. 更新辅助线（支持 0~1 生长动画）
+        const auxEndX = P.x + (Int.x - P.x) * auxProgress;
+        const auxEndY = P.y + (Int.y - P.y) * auxProgress;
+        dom.lineAux.setAttribute('x1', P.x);
+        dom.lineAux.setAttribute('y1', P.y);
+        dom.lineAux.setAttribute('x2', auxEndX);
+        dom.lineAux.setAttribute('y2', auxEndY);
+
+        // 3. 更新局部高亮线段（方案A: AD/DC；方案B: AE/EB）
+        const endPt = isA ? C : B;
+        dom.lineSeg1.setAttribute('x1', A.x);
+        dom.lineSeg1.setAttribute('y1', A.y);
+        dom.lineSeg1.setAttribute('x2', Int.x);
+        dom.lineSeg1.setAttribute('y2', Int.y);
+        dom.lineSeg2.setAttribute('x1', Int.x);
+        dom.lineSeg2.setAttribute('y1', Int.y);
+        dom.lineSeg2.setAttribute('x2', endPt.x);
+        dom.lineSeg2.setAttribute('y2', endPt.y);
+
+        // 4. 更新高亮三角形多边形
+        if (isA) {
+          dom.polyOuter.setAttribute('points', `${A.x},${A.y} ${B.x},${B.y} ${Int.x},${Int.y}`);
+          dom.polyInner.setAttribute('points', `${P.x},${P.y} ${C.x},${C.y} ${Int.x},${Int.y}`);
+        } else {
+          dom.polyOuter.setAttribute('points', `${A.x},${A.y} ${C.x},${C.y} ${Int.x},${Int.y}`);
+          dom.polyInner.setAttribute('points', `${P.x},${P.y} ${B.x},${B.y} ${Int.x},${Int.y}`);
+        }
+
+        // 5. 更新点 P 与交点 D/E 坐标
+        dom.dotP.setAttribute('cx', P.x);
+        dom.dotP.setAttribute('cy', P.y);
+        dom.pulseP.setAttribute('cx', P.x);
+        dom.pulseP.setAttribute('cy', P.y);
+        dom.hitP.setAttribute('cx', P.x);
+        dom.hitP.setAttribute('cy', P.y);
+
+        dom.dotInt.setAttribute('cx', Int.x);
+        dom.dotInt.setAttribute('cy', Int.y);
+        dom.pulseInt.setAttribute('cx', Int.x);
+        dom.pulseInt.setAttribute('cy', Int.y);
+
+        // 6. 防重叠法向量偏移算法：点 P 标签与交点 D/E 标签
+        const pLabelY = P.y > 232 ? P.y - 16 : P.y + 24;
+        dom.lblP.setAttribute('x', P.x);
+        dom.lblP.setAttribute('y', pLabelY);
+
+        // 交点沿边外法向量偏移 16px
+        const edgeDx = endPt.x - A.x;
+        const edgeDy = endPt.y - A.y;
+        const edgeLen = Math.hypot(edgeDx, edgeDy) || 1;
+        // 方案A在右侧(AC)向外法向量为 (+dy, -dx)；方案B在左侧(AB)向外法向量为 (-dy, +dx)
+        const nx = isA ? (edgeDy / edgeLen) : (-edgeDy / edgeLen);
+        const ny = isA ? (-edgeDx / edgeLen) : (edgeDx / edgeLen);
+        dom.lblInt.textContent = isA ? 'D' : 'E';
+        dom.lblInt.setAttribute('x', Int.x + nx * 18);
+        dom.lblInt.setAttribute('y', Int.y + ny * 18 + 6);
+        dom.lblInt.setAttribute('text-anchor', isA ? 'start' : 'end');
+
+        // 7. 步骤 1 实时更新长度对比条
+        if (state.step === 0 && barDom) {
+          const scale = 0.025;
+          const outerLen = (dist(A, B) + dist(A, C)) * scale;
+          const innerLen = (dist(P, B) + dist(P, C)) * scale;
+          barDom.valOuter.textContent = outerLen.toFixed(1);
+          barDom.valInner.textContent = innerLen.toFixed(1);
+          barDom.fillInner.style.width = `${Math.min(98, (innerLen / outerLen) * 100).toFixed(1)}%`;
+        }
+      }
+
+      /* ========================================================================
+         6. 根据当前步骤应用视觉样式（高亮、透明度、显隐）
+         ======================================================================== */
+      function applyStepStyles() {
+        const s = state.step;
+        const isA = state.scheme === 'A';
+
+        // 重置基础样式
+        dom.polyOuter.setAttribute('opacity', '0');
+        dom.polyInner.setAttribute('opacity', '0');
+        dom.lineAB.setAttribute('opacity', '1');
+        dom.lineAB.setAttribute('stroke-width', '3.5');
+        dom.lineAC.setAttribute('opacity', '1');
+        dom.lineAC.setAttribute('stroke-width', '3.5');
+        dom.lineSeg1.setAttribute('opacity', '0');
+        dom.lineSeg2.setAttribute('opacity', '0');
+        dom.lineAux.setAttribute('opacity', '0');
+        dom.lineAux.setAttribute('stroke', '#7c3aed');
+        dom.lineAux.setAttribute('stroke-width', '3.2');
+        dom.lineAux.setAttribute('stroke-dasharray', '7 5');
+        dom.linePB.setAttribute('opacity', '1');
+        dom.linePB.setAttribute('stroke-width', '3.5');
+        dom.linePC.setAttribute('opacity', '1');
+        dom.linePC.setAttribute('stroke-width', '3.5');
+        dom.dotInt.setAttribute('opacity', '0');
+        dom.pulseInt.setAttribute('opacity', '0');
+        dom.lblInt.setAttribute('opacity', '0');
+
+        // 仅步骤 1 允许自由拖动点 P
+        dom.pulseP.style.display = s === 0 ? 'block' : 'none';
+        dom.hitP.style.pointerEvents = s === 0 ? 'auto' : 'none';
+
+        const otherLine = isA ? dom.lineAB : dom.lineAC;
+        const targetLine = isA ? dom.lineAC : dom.lineAB;
+        const pLine1 = isA ? dom.linePB : dom.linePC;
+        const pLine2 = isA ? dom.linePC : dom.linePB;
+
+        if (s === 0) {
+          // 步骤1：纯净对比外折线与内折线
+        } else if (s === 1) {
+          // 步骤2：辅助线搭桥 + 交点脉动
+          dom.lineAB.setAttribute('opacity', '0.45');
+          dom.lineAC.setAttribute('opacity', '0.45');
+          pLine2.setAttribute('opacity', '0.4');
+          dom.lineAux.setAttribute('opacity', '1');
+          dom.dotInt.setAttribute('opacity', '1');
+          dom.pulseInt.setAttribute('opacity', '1');
+          dom.lblInt.setAttribute('opacity', '1');
+        } else if (s === 2) {
+          // 步骤3：外侧三角形（△ABD / △ACE）
+          dom.polyOuter.setAttribute('opacity', '0.45');
+          otherLine.setAttribute('stroke-width', '4.5');
+          targetLine.setAttribute('opacity', '0.25');
+          dom.lineSeg1.setAttribute('opacity', '1');
+          pLine1.setAttribute('stroke-width', state.splitBridge ? '4.8' : '4');
+          pLine2.setAttribute('opacity', '0.25');
+          dom.lineAux.setAttribute('opacity', '1');
+          dom.lineAux.setAttribute('stroke', state.splitBridge ? '#0d9488' : '#7c3aed');
+          dom.lineAux.setAttribute('stroke-width', state.splitBridge ? '4.5' : '3.6');
+          dom.lineAux.setAttribute('stroke-dasharray', state.splitBridge ? 'none' : '7 5');
+          dom.dotInt.setAttribute('opacity', '1');
+          dom.lblInt.setAttribute('opacity', '1');
+        } else if (s === 3) {
+          // 步骤4：内侧三角形（△PCD / △PBE）+ 视图切换
+          const showOuter = state.triView === 'outer' || state.triView === 'both';
+          const showInner = state.triView === 'inner' || state.triView === 'both';
+          dom.polyOuter.setAttribute('opacity', showOuter ? '0.42' : '0');
+          dom.polyInner.setAttribute('opacity', showInner ? '0.48' : '0');
+          otherLine.setAttribute('opacity', showOuter ? '0.9' : '0.22');
+          targetLine.setAttribute('opacity', '0.22');
+          dom.lineSeg1.setAttribute('opacity', showOuter ? '0.9' : '0');
+          dom.lineSeg2.setAttribute('opacity', showInner ? '1' : '0');
+          pLine1.setAttribute('opacity', showOuter ? '0.9' : '0.22');
+          pLine2.setAttribute('opacity', showInner ? '1' : '0.22');
+          pLine2.setAttribute('stroke-width', showInner ? '4.5' : '3.5');
+          dom.lineAux.setAttribute('opacity', '1');
+          dom.lineAux.setAttribute('stroke', '#0d9488');
+          dom.lineAux.setAttribute('stroke-width', '4.2');
+          dom.lineAux.setAttribute('stroke-dasharray', 'none');
+          dom.dotInt.setAttribute('opacity', '1');
+          dom.lblInt.setAttribute('opacity', '1');
+        } else if (s === 4) {
+          // 步骤5：同向相加与代数消元
+          dom.polyOuter.setAttribute('opacity', '0.22');
+          dom.polyInner.setAttribute('opacity', '0.25');
+          dom.lineAB.setAttribute('stroke-width', '4.2');
+          dom.lineAC.setAttribute('stroke-width', '4.2');
+          dom.linePB.setAttribute('stroke-width', '4.2');
+          dom.linePC.setAttribute('stroke-width', '4.2');
+          dom.dotInt.setAttribute('opacity', '1');
+          dom.lblInt.setAttribute('opacity', '1');
+          if (state.elimStage === 0) {
+            dom.lineAux.setAttribute('opacity', '0.9');
+          } else if (state.elimStage === 1) {
+            dom.lineAux.setAttribute('opacity', '0.85');
+            targetLine.setAttribute('stroke-width', '5.2');
+          } else if (state.elimStage === 2) {
+            dom.lineAux.setAttribute('opacity', '0.65');
+            dom.lineAux.setAttribute('stroke', '#ef4444');
+          } else {
+            dom.lineAux.setAttribute('opacity', '0.2');
+            dom.lineAux.setAttribute('stroke', '#94a3b8');
+          }
+        } else if (s === 5) {
+          // 步骤6：检验取舍与几何模型总结
+          dom.lineAB.setAttribute('stroke-width', '4.5');
+          dom.lineAC.setAttribute('stroke-width', '4.5');
+          dom.linePB.setAttribute('stroke-width', '4.5');
+          dom.linePC.setAttribute('stroke-width', '4.5');
+          dom.lineAux.setAttribute('opacity', '0.45');
+          dom.dotInt.setAttribute('opacity', '1');
+          dom.lblInt.setAttribute('opacity', '1');
+        }
+      }
+
+      /* ========================================================================
+         7. 渲染每一步专属互动栏（.step-widget）
+         ======================================================================== */
+      function renderWidget() {
+        const s = state.step;
+        const isA = state.scheme === 'A';
+        const otherSide = isA ? 'AB' : 'AC';
+        const targetSide = isA ? 'AC' : 'AB';
+        const seg1 = isA ? 'AD' : 'AE';
+        const seg2 = isA ? 'DC' : 'EB';
+        const bridge = isA ? 'BD' : 'CE';
+        const p1 = isA ? 'PB' : 'PC';
+        const p2 = isA ? 'PC' : 'PB';
+        const aux = isA ? 'PD' : 'PE';
+        const tri1 = isA ? '△ABD' : '△ACE';
+        const tri2 = isA ? '△PCD' : '△PBE';
+
+        barDom = null;
+
+        if (s === 0) {
+          dom.stepWidget.innerHTML = `
+            <div class="bars-wrap">
+              <div class="bar-row">
+                <span class="bar-lbl" style="color:#1d4ed8;">外折线 AB+AC</span>
+                <div class="bar-track"><div class="bar-fill outer" style="width:100%"></div></div>
+                <span class="bar-val" id="valOuter" style="color:#1d4ed8;">15.3</span>
+              </div>
+              <div class="bar-row">
+                <span class="bar-lbl" style="color:#c2410c;">内折线 PB+PC</span>
+                <div class="bar-track"><div class="bar-fill inner" id="fillInner" style="width:66%"></div></div>
+                <span class="bar-val" id="valInner" style="color:#c2410c;">10.1</span>
+              </div>
+            </div>
+            <div class="w-group">
+              <span class="hint-pill">👆 可拖动点 P</span>
+              <button class="w-btn" id="btnResetP">复位</button>
+            </div>
+          `;
+          barDom = {
+            valOuter: document.getElementById('valOuter'),
+            valInner: document.getElementById('valInner'),
+            fillInner: document.getElementById('fillInner')
+          };
+          document.getElementById('btnResetP').addEventListener('click', () => {
+            animatePointP(DEFAULT_P);
+          });
+        } else if (s === 1) {
+          dom.stepWidget.innerHTML = `
+            <div class="w-group grow">
+              <button class="w-btn purple ${isA ? 'active' : ''}" id="btnSchemeA">方案A：延长BP交AC于D</button>
+              <button class="w-btn purple ${!isA ? 'active' : ''}" id="btnSchemeB">方案B：延长CP交AB于E</button>
+            </div>
+          `;
+          document.getElementById('btnSchemeA').addEventListener('click', () => switchScheme('A'));
+          document.getElementById('btnSchemeB').addEventListener('click', () => switchScheme('B'));
+        } else if (s === 2) {
+          const formula = state.splitBridge
+            ? `① ${otherSide} + ${seg1} &gt; <span style="color:#ea580c;">${p1}</span> + <span style="color:#0d9488;">${aux}</span>`
+            : `${otherSide} + ${seg1} &gt; <span style="color:#7c3aed;">${bridge}</span>`;
+          dom.stepWidget.innerHTML = `
+            <div class="formula-box">${formula}</div>
+            <div class="w-group">
+              <button class="w-btn ${!state.splitBridge ? 'active' : ''}" id="btnMergeB">合并看 ${bridge}</button>
+              <button class="w-btn ${state.splitBridge ? 'active' : ''}" id="btnSplitB">拆分看 ${p1}+${aux}</button>
+            </div>
+          `;
+          document.getElementById('btnMergeB').addEventListener('click', () => {
+            state.splitBridge = false;
+            renderWidget();
+            applyStepStyles();
+          });
+          document.getElementById('btnSplitB').addEventListener('click', () => {
+            state.splitBridge = true;
+            renderWidget();
+            applyStepStyles();
+          });
+        } else if (s === 3) {
+          dom.stepWidget.innerHTML = `
+            <div class="formula-box teal">② <span style="color:#0d9488;">${aux} + ${seg2}</span> &gt; <span style="color:#ea580c;">${p2}</span></div>
+            <div class="w-group">
+              <button class="w-btn teal ${state.triView === 'outer' ? 'active' : ''}" data-tv="outer">仅看${tri1}</button>
+              <button class="w-btn teal ${state.triView === 'inner' ? 'active' : ''}" data-tv="inner">仅看${tri2}</button>
+              <button class="w-btn teal ${state.triView === 'both' ? 'active' : ''}" data-tv="both">双三角形对照</button>
+            </div>
+          `;
+          dom.stepWidget.querySelectorAll('[data-tv]').forEach(btn => {
+            btn.addEventListener('click', () => {
+              state.triView = btn.dataset.tv;
+              renderWidget();
+              applyStepStyles();
+            });
+          });
+        } else if (s === 4) {
+          const formulas = [
+            `①+②：${otherSide} + ${seg1} + ${aux} + ${seg2} &gt; ${p1} + ${aux} + ${p2}`,
+            `合并：${otherSide} + <span style="color:#2563eb;">${targetSide}</span> + ${aux} &gt; ${p1} + ${aux} + ${p2}`,
+            `消元：${otherSide} + ${targetSide} + <span class="strike-seg">${aux}</span> &gt; ${p1} + <span class="strike-seg">${aux}</span> + ${p2}`,
+            `证毕：<span style="color:#ea580c;">PB + PC</span> &lt; <span style="color:#2563eb;">AB + AC</span>`
+          ];
+          const labels = ['1.相加', `2.合并${targetSide}`, `3.减${aux}`, '4.证毕'];
+          dom.stepWidget.innerHTML = `
+            <div class="formula-box ${state.elimStage === 3 ? 'gold' : ''}">${formulas[state.elimStage]}</div>
+            <div class="w-group">
+              ${labels.map((l, i) => `<button class="w-btn ${state.elimStage === i ? 'active' : ''}" data-el="${i}">${l}</button>`).join('')}
+            </div>
+          `;
+          dom.stepWidget.querySelectorAll('[data-el]').forEach(btn => {
+            btn.addEventListener('click', () => {
+              state.elimStage = Number(btn.dataset.el);
+              renderWidget();
+              applyStepStyles();
+            });
+          });
+        } else if (s === 5) {
+          dom.stepWidget.innerHTML = `
+            <div class="w-group grow">
+              <span style="font-size:12px;font-weight:700;color:#475569;">位置检验：</span>
+              <button class="w-btn" id="posTop">靠近顶点A</button>
+              <button class="w-btn" id="posBot">靠近底边BC</button>
+              <button class="w-btn" id="posLeft">靠近顶点B</button>
+            </div>
+            <span class="hint-pill" style="background:#fef3c7;color:#b45309;">★ 大折线包小折线</span>
+          `;
+          document.getElementById('posTop').addEventListener('click', () => animatePointP({ x: 300, y: 92 }));
+          document.getElementById('posBot').addEventListener('click', () => animatePointP({ x: 300, y: 248 }));
+          document.getElementById('posLeft').addEventListener('click', () => animatePointP({ x: 185, y: 235 }));
+        }
+      }
+
+      /* ========================================================================
+         8. 按需单次 rAF 动画（辅助线生长 / 点 P 平滑滑动，结束即停）
+         ======================================================================== */
+      function cancelAnim() {
+        if (state.rafId !== null) {
+          cancelAnimationFrame(state.rafId);
+          state.rafId = null;
+        }
+      }
+
+      function animateAuxGrow() {
+        cancelAnim();
+        const duration = 380;
+        const start = performance.now();
+        function frame(now) {
+          const t = Math.min(1, (now - start) / duration);
+          const ease = 1 - Math.pow(1 - t, 3);
+          updateSVG(ease);
+          if (t < 1) {
+            state.rafId = requestAnimationFrame(frame);
+          } else {
+            state.rafId = null;
+          }
+        }
+        state.rafId = requestAnimationFrame(frame);
+      }
+
+      function animatePointP(targetPt) {
+        cancelAnim();
+        const startP = { ...state.P };
+        const endP = clampInsideTriangle(targetPt);
+        const duration = 360;
+        const start = performance.now();
+        function frame(now) {
+          const t = Math.min(1, (now - start) / duration);
+          const ease = 1 - Math.pow(1 - t, 3);
+          state.P.x = startP.x + (endP.x - startP.x) * ease;
+          state.P.y = startP.y + (endP.y - startP.y) * ease;
+          updateSVG(1);
+          if (t < 1) {
+            state.rafId = requestAnimationFrame(frame);
+          } else {
+            state.rafId = null;
+          }
+        }
+        state.rafId = requestAnimationFrame(frame);
+      }
+
+      function switchScheme(newScheme) {
+        if (state.scheme === newScheme) return;
+        state.scheme = newScheme;
+        const content = getStepContent(state.step, state.scheme);
+        dom.subtitleBox.innerHTML = content.subtitle;
+        renderWidget();
+        applyStepStyles();
+        animateAuxGrow();
+        if (state.isPlaying) {
+          speakCurrentStep();
+        }
+      }
+
+      /* ========================================================================
+         9. 语音讲解引擎（防队列堆积 + 无语音环境自动平滑回退）
+         ======================================================================== */
+      function stopSpeech() {
+        clearTimeout(state.autoTimer);
+        state.autoTimer = null;
+        if ('speechSynthesis' in window) {
+          try {
+            window.speechSynthesis.cancel();
+          } catch (e) {}
+        }
+      }
+
+      function updatePlayBtn() {
+        if (state.isPlaying) {
+          dom.btnPlay.textContent = '⏸ 暂停';
+          dom.btnPlay.classList.add('playing');
+        } else {
+          dom.btnPlay.textContent = '▶ 播放';
+          dom.btnPlay.classList.remove('playing');
+        }
+      }
+
+      function scheduleNextStep(delayMs) {
+        clearTimeout(state.autoTimer);
+        state.autoTimer = setTimeout(() => {
+          if (!state.isPlaying) return;
+          if (state.step < 5) {
+            goToStep(state.step + 1, true);
+          } else {
+            state.isPlaying = false;
+            updatePlayBtn();
+          }
+        }, delayMs);
+      }
+
+      function speakCurrentStep() {
+        stopSpeech();
+        const text = getStepContent(state.step, state.scheme).speech;
+
+        if (!('speechSynthesis' in window)) {
+          // 无语音支持时按阅读时长平滑自动推进
+          scheduleNextStep(Math.max(4000, Math.round(text.length * 160 / RATES[state.rateIdx])));
+          return;
+        }
+
+        try {
+          const utter = new SpeechSynthesisUtterance(text);
+          utter.lang = 'zh-CN';
+          utter.rate = RATES[state.rateIdx];
+          utter.onend = () => {
+            if (state.isPlaying) scheduleNextStep(750);
+          };
+          utter.onerror = () => {
+            if (state.isPlaying) scheduleNextStep(3500);
+          };
+          window.speechSynthesis.speak(utter);
+        } catch (e) {
+          scheduleNextStep(4500);
+        }
+      }
+
+      function goToStep(idx, shouldSpeak = false) {
+        stopSpeech();
+        cancelAnim();
+
+        const next = Math.max(0, Math.min(5, idx));
+        state.step = next;
+        if (next === 4) state.elimStage = 3; // 步骤5默认展开完整结论，也可点击1~4回看
+
+        const content = getStepContent(next, state.scheme);
+        dom.subtitleBox.innerHTML = content.subtitle;
+        dom.subtitleBox.scrollTop = 0;
+        dom.stepCounter.textContent = `${next + 1} / 6`;
+        dom.dots.forEach((d, i) => d.classList.toggle('active', i === next));
+        dom.btnPrev.disabled = next === 0;
+        dom.btnNext.disabled = next === 5;
+
+        renderWidget();
+        applyStepStyles();
+
+        if (next === 1) {
+          animateAuxGrow();
+        } else {
+          updateSVG(1);
+        }
+
+        if (shouldSpeak) {
+          speakCurrentStep();
+        } else {
+          state.isPlaying = false;
+          updatePlayBtn();
+        }
+      }
+
+      /* ========================================================================
+         10. Pointer Events 极速拖动点 P（统一兼容鼠标/触屏/Apple Pencil）
+         ======================================================================== */
+      function clientToSvg(clientX, clientY) {
+        const pt = svg.createSVGPoint();
+        pt.x = clientX;
+        pt.y = clientY;
+        const ctm = svg.getScreenCTM();
+        return ctm ? pt.matrixTransform(ctm.inverse()) : { ...DEFAULT_P };
+      }
+
+      dom.hitP.addEventListener('pointerdown', (e) => {
+        if (state.step !== 0) return;
+        cancelAnim();
+        state.isDragging = true;
+        dom.hitP.setPointerCapture(e.pointerId);
+        e.preventDefault();
+      });
+
+      dom.hitP.addEventListener('pointermove', (e) => {
+        if (!state.isDragging || state.step !== 0) return;
+        state.P = clampInsideTriangle(clientToSvg(e.clientX, e.clientY));
+        updateSVG(1);
+      });
+
+      function endDrag(e) {
+        if (!state.isDragging) return;
+        state.isDragging = false;
+        try { dom.hitP.releasePointerCapture(e.pointerId); } catch (err) {}
+      }
+
+      dom.hitP.addEventListener('pointerup', endDrag);
+      dom.hitP.addEventListener('pointercancel', endDrag);
+
+      /* ========================================================================
+         11. 控制栏按钮与键盘快捷键
+         ======================================================================== */
+      dom.btnPlay.addEventListener('click', () => {
+        if (state.isPlaying) {
+          state.isPlaying = false;
+          stopSpeech();
+          updatePlayBtn();
+        } else {
+          state.isPlaying = true;
+          updatePlayBtn();
+          speakCurrentStep();
+        }
+      });
+
+      dom.btnPrev.addEventListener('click', () => {
+        if (state.step > 0) goToStep(state.step - 1, state.isPlaying);
+      });
+
+      dom.btnNext.addEventListener('click', () => {
+        if (state.step < 5) goToStep(state.step + 1, state.isPlaying);
+      });
+
+      dom.btnRate.addEventListener('click', () => {
+        state.rateIdx = (state.rateIdx + 1) % RATES.length;
+        const r = RATES[state.rateIdx];
+        dom.btnRate.textContent = `${r.toFixed(2).replace(/\.00$/, '.0')}x`;
+        if (state.isPlaying) speakCurrentStep();
+      });
+
+      dom.btnReset.addEventListener('click', () => {
+        state.scheme = 'A';
+        state.P = { ...DEFAULT_P };
+        state.splitBridge = false;
+        state.triView = 'inner';
+        state.elimStage = 3;
+        goToStep(0, false);
+      });
+
+      dom.dots.forEach(dot => {
+        dot.addEventListener('click', () => {
+          goToStep(Number(dot.dataset.step), state.isPlaying);
+        });
+      });
+
+      window.addEventListener('keydown', (e) => {
+        if (e.code === 'Space') {
+          e.preventDefault();
+          dom.btnPlay.click();
+        } else if (e.code === 'ArrowLeft') {
+          e.preventDefault();
+          if (state.step > 0) goToStep(state.step - 1, state.isPlaying);
+        } else if (e.code === 'ArrowRight') {
+          e.preventDefault();
+          if (state.step < 5) goToStep(state.step + 1, state.isPlaying);
+        }
+      });
+
+      // 初始化进入第 1 步
+      goToStep(0, false);
+    })();
+  </script>
+</body>
+</html>
